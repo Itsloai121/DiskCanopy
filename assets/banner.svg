@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-label="DiskCanopy">
+  <style>
+    .name { font: 700 76px "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; fill: #F4F7F6; letter-spacing: -2px; }
+    .tag { font: 400 27px "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; fill: #B4C4C3; }
+    .sun { animation: glow 3.2s ease-in-out infinite; }
+    @keyframes glow { 50% { opacity: .55; } }
+    @media (prefers-reduced-motion: reduce) { .sun { animation: none; } }
+  </style>
+  <defs>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="#2A4245"/></pattern>
+    <clipPath id="card"><rect width="1200" height="320" rx="20"/></clipPath>
+    <clipPath id="crown"><path d="M850 202 V150 A135 104 0 0 1 1120 150 V202 A14 14 0 0 1 1106 216 H864 A14 14 0 0 1 850 202 Z"/></clipPath>
+  </defs>
+  <rect width="1200" height="320" rx="20" fill="#12272A"/>
+  <rect x="800" width="400" height="320" fill="url(#dots)" clip-path="url(#card)"/>
+  <text class="name" x="70" y="164">DiskCanopy</text>
+  <text class="tag" x="74" y="216">See what fills your disk, in seconds.</text>
+  <g id="motif">
+    <rect x="971" y="210" width="28" height="60" rx="6" fill="#B98552"/>
+    <g clip-path="url(#crown)">
+      <rect x="850" y="44" width="132" height="98" fill="#2F9E70"/>
+      <rect x="988" y="44" width="140" height="62" fill="#4CC492"/>
+      <rect class="sun" x="988" y="112" width="66" height="52" fill="#F4C24A"/>
+      <rect x="1060" y="112" width="64" height="76" fill="#1C7A55"/>
+      <rect x="850" y="148" width="72" height="72" fill="#4CC492"/>
+      <rect x="928" y="148" width="54" height="72" fill="#1C7A55"/>
+      <rect x="988" y="170" width="66" height="50" fill="#8FE3BD"/>
+      <rect x="1060" y="194" width="64" height="26" fill="#2F9E70"/>
+    </g>
+  </g>
+</svg>
