@@ -222,8 +222,8 @@ You should see a new `today.dcscan`. Both commands print nothing, and the file a
 Windows drives usually use a system called **NTFS**. It keeps one big table with a line for every file. DiskCanopy can read that table directly (*turbo mode*), or ask Windows folder by folder (*normal mode*). Both give the same kind of result.
 
 ```mermaid
-flowchart LR
-    A["You pick a drive or folder"] --> B{"Whole NTFS drive, run as administrator?"}
+flowchart TD
+    A["You pick a drive or folder"] --> B{"Whole NTFS drive,<br>run as administrator?"}
     B -- "yes" --> C["Turbo: read the drive's file table"]
     B -- "no" --> D["Normal: many threads list the folders"]
     C -- "table looks wrong" --> D
