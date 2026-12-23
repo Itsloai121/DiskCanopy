@@ -328,7 +328,7 @@ Measured on one Intel i7-13650HX laptop with an SSD and Windows 11, on a C: driv
 | Scan `C:\Windows` | 1.02 s | 1.09 s |
 | Draw one frame while scrolling | 5 to 13 ms | 5 to 8 ms (donut chart: 16 ms) |
 
-Both versions gave the same sizes for the same folders. The first scan after starting the computer takes longer, often minutes on a full drive. An older PC or a spinning hard disk is slower too. macOS and Linux speed was not measured.
+Both versions gave the same sizes for the same folders. Rust is about 10% slower at scanning; the reason for the change was safety and the two new systems. The first scan after starting the computer takes longer, often minutes on a full drive. An older PC or a spinning hard disk is slower too. macOS and Linux speed was not measured.
 
 </details>
 

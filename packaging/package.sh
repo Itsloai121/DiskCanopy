@@ -6,12 +6,18 @@ version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 mkdir -p dist
 texts=(LICENSE THIRD-PARTY-LICENSES.txt)
 
+try() { # the packed program must start and write a report
+  "$1" --export target/try.csv src --depth 1
+  test -s target/try.csv
+}
+
 case "$1" in
   windows)
     cargo build --release --locked
     folder="dist/DiskCanopy-$version-windows-x64"
     mkdir "$folder"
     cp target/release/DiskCanopy.exe "${texts[@]}" "$folder"
+    try "$folder/DiskCanopy.exe"
     (cd "$folder" && 7z a -tzip -mx=9 "../$(basename "$folder").zip" . >/dev/null)
     rm -r "$folder"
     ;;
@@ -21,6 +27,7 @@ case "$1" in
     mkdir "dist/$name"
     cp target/release/DiskCanopy "${texts[@]}" packaging/diskcanopy.desktop "dist/$name"
     cp res/app.png "dist/$name/diskcanopy.png"
+    try "dist/$name/DiskCanopy"
     tar -C dist --owner=0 --group=0 -czf "dist/$name.tar.gz" "$name"
     rm -r "dist/$name"
     ;;
@@ -37,6 +44,8 @@ case "$1" in
     # Not a paid signature, only the kind that every program needs to start on newer Macs.
     codesign --force --sign - "$app"
     codesign --verify --strict "$app"
+    try "$app/Contents/MacOS/DiskCanopy"
+    lipo "$app/Contents/MacOS/DiskCanopy" -verify_arch arm64 x86_64
     ditto -c -k --keepParent "$app" "dist/DiskCanopy-$version-macos.zip"
     rm -r "$app"
     ;;
