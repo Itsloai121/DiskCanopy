@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=DiskCanopy
+Comment=Shows which folders and files use up your disk
+Exec=DiskCanopy %f
+Icon=diskcanopy
+Terminal=false
+Categories=System;Utility;Filesystem;
+MimeType=inode/directory;
+StartupWMClass=DiskCanopy

@@ -1,0 +1,109 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main, rust-2.0]
+    tags: ["v2*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Test on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Update Rust
+        run: rustup update stable --no-self-update && rustup default stable && rustup component add clippy rustfmt
+      - name: Programs for the Linux window test
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb x11-utils imagemagick openbox libxkbcommon-x11-0 fonts-noto-core fonts-dejavu-core
+      - name: Style and common mistakes
+        run: cargo fmt --check && cargo clippy --all-targets -- -D warnings
+      - name: Tests
+        env:
+          DISKCANOPY_REAL_TRASH: "1"
+          DISKCANOPY_SHOTS: ${{ github.workspace }}/pictures/screens
+        run: cargo test --no-fail-fast
+      - name: Release build
+        run: cargo build --release
+      - name: Open the real window
+        run: bash packaging/try-window.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ runner.os }}
+          path: pictures
+
+  audit:
+    name: Known security problems in libraries
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: cargo install cargo-audit --locked && cargo audit
+
+  package:
+    name: Package for ${{ matrix.name }}
+    needs: [test, audit]
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, name: windows }
+          - { os: ubuntu-22.04, name: linux }
+          - { os: macos-latest, name: macos }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: rustup update stable --no-self-update && rustup default stable
+        shell: bash
+      - run: bash packaging/package.sh ${{ matrix.name }}
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: download-${{ matrix.name }}
+          path: dist/*
+
+  release:
+    name: Publish the downloads
+    if: startsWith(github.ref, 'refs/tags/v2')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: download-*
+          path: dist
+          merge-multiple: true
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          gh release create "$TAG" * --repo "$GITHUB_REPOSITORY" --draft --title "DiskCanopy ${TAG#v}" --notes ""
