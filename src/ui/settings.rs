@@ -38,6 +38,7 @@ pub struct Settings {
     pub excludes: Vec<String>,
     pub view: View,
     pub position: Option<(i32, i32)>,
+    /// In units that grow with the screen's scale, so the window looks equally big on every screen.
     pub size: (u32, u32),
     pub maximized: bool,
 }

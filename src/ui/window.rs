@@ -6,10 +6,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use winit::application::ApplicationHandler;
-use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
+use winit::dpi::{LogicalSize, PhysicalPosition};
 use winit::event::{ElementState, Ime, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::keyboard::{Key as WKey, NamedKey, PhysicalKey};
+use winit::monitor::MonitorHandle;
 use winit::window::{CursorIcon, Window, WindowId};
 
 use crate::cli::Args;
@@ -166,26 +167,44 @@ struct Open {
 /// The fastest that moving parts are drawn.
 const FRAME: Duration = Duration::from_millis(8);
 const DOUBLE_CLICK: Duration = Duration::from_millis(450);
+/// The smallest window, in units that grow with the screen's scale.
+const MIN_SIZE: (u32, u32) = (760, 480);
+
+/// Makes a window size fit a screen of `screen` pixels, with room for the title bar and a task bar.
+fn fit(size: (u32, u32), screen: (u32, u32), scale: f64) -> (u32, u32) {
+    let room = |pixels: u32, border: u32| ((f64::from(pixels) / scale) as u32).saturating_sub(border);
+    (size.0.min(room(screen.0, 40)).max(MIN_SIZE.0), size.1.min(room(screen.1, 100)).max(MIN_SIZE.1))
+}
 
 impl Main {
     fn open(&mut self, events: &ActiveEventLoop) -> Result<Open, String> {
         let settings = super::settings::Settings::load(&self.data_dir.join("settings.ini"));
-        let (w, h) = settings.size;
         let mut look = Window::default_attributes()
             .with_title("DiskCanopy")
             .with_visible(false) // until the first picture is ready
-            .with_inner_size(PhysicalSize::new(w, h))
-            .with_min_inner_size(LogicalSize::new(760, 480))
+            .with_min_inner_size(LogicalSize::new(MIN_SIZE.0, MIN_SIZE.1))
             .with_maximized(settings.maximized);
         // A remembered place may be on a screen that is gone.
-        let on_screen = |x: i32, y: i32| {
-            events.available_monitors().any(|m| {
-                let (p, s) = (m.position(), m.size());
-                x + w as i32 > p.x + 60 && x < p.x + s.width as i32 - 60 && y >= p.y - 20 && y < p.y + s.height as i32 - 60
-            })
+        let holds = |m: &MonitorHandle, (x, y): (i32, i32)| {
+            let (p, s, w) = (m.position(), m.size(), f64::from(settings.size.0) * m.scale_factor());
+            x + w as i32 > p.x + 60 && x < p.x + s.width as i32 - 60 && y >= p.y - 20 && y < p.y + s.height as i32 - 60
         };
-        if let Some((x, y)) = settings.position.filter(|(x, y)| on_screen(*x, *y)) {
-            look = look.with_position(PhysicalPosition::new(x, y));
+        let remembered = settings.position.and_then(|at| events.available_monitors().find(|m| holds(m, at)).map(|m| (m, at)));
+        let place = remembered.as_ref().map(|(_, at)| *at);
+        let monitor = remembered.map(|(m, _)| m).or_else(|| events.primary_monitor()).or_else(|| events.available_monitors().next());
+        let mut size = settings.size;
+        let mut at = place.map(|(x, y)| PhysicalPosition::new(x, y));
+        if let Some(m) = monitor.filter(|m| m.size().width > 0) {
+            let (p, s) = (m.position(), m.size());
+            size = fit(size, (s.width, s.height), m.scale_factor());
+            let middle =
+                |start: i32, room: u32, part: u32| start + ((f64::from(room) - f64::from(part) * m.scale_factor()) / 2.0).max(0.0) as i32;
+            // The title bar and a task bar need room too, so a little above the middle.
+            at = at.or_else(|| Some(PhysicalPosition::new(middle(p.x, s.width, size.0), middle(p.y, s.height, size.1 + 80))));
+        }
+        look = look.with_inner_size(LogicalSize::new(size.0, size.1));
+        if let Some(at) = at {
+            look = look.with_position(at);
         }
         let window = Arc::new(events.create_window(decorate(look)).map_err(|e| e.to_string())?);
         let context = softbuffer::Context::new(window.clone()).map_err(|e| e.to_string())?;
@@ -493,7 +512,8 @@ impl Open {
         }
         let size = self.window.inner_size();
         if size.width > 0 && size.height > 0 {
-            s.size = (size.width, size.height);
+            let size = size.to_logical::<f64>(self.window.scale_factor());
+            s.size = (size.width.round() as u32, size.height.round() as u32);
         }
         if let Ok(p) = self.window.outer_position() {
             s.position = Some((p.x, p.y));
@@ -517,4 +537,17 @@ fn latin_key(key: PhysicalKey) -> Option<char> {
     let name = format!("{code:?}"); // "KeyA" or "Digit1"
     let one = name.strip_prefix("Key").or_else(|| name.strip_prefix("Digit"))?;
     one.chars().next().map(|c| c.to_ascii_lowercase())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fit;
+
+    #[test]
+    fn the_window_fits_the_screen() {
+        assert_eq!(fit((1320, 840), (1920, 1080), 1.0), (1320, 840));
+        assert_eq!(fit((1320, 840), (1024, 768), 1.0), (984, 668));
+        assert_eq!(fit((1320, 840), (2880, 1800), 2.0), (1320, 800));
+        assert_eq!(fit((9999, 9999), (640, 400), 1.0), (760, 480));
+    }
 }
