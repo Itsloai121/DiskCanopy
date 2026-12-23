@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" role="img" aria-label="First the disk is only full, then every folder is added up, then the biggest file stands out">
+  <style>
+    svg { --card: #12272A; --panel: #1B363A; --accent: #4CC492; --second: #F4C24A; --soft: #B4C4C3; }
+    .card { fill: var(--card); } .panel { fill: var(--panel); } .accent { fill: var(--accent); } .second { fill: var(--second); }
+    text { font-family: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; text-anchor: middle; }
+    .title { font-size: 28px; font-weight: 700; fill: #F4F7F6; } .small { font-size: 23px; fill: var(--soft); }
+    .flow { stroke-dasharray: 10 12; animation: flow 1.6s linear infinite; }
+    .pulse { animation: pulse 2.4s ease-in-out infinite; }
+    @keyframes flow { to { stroke-dashoffset: -44; } }
+    @keyframes pulse { 50% { opacity: .55; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <rect class="card" width="1200" height="420" rx="20"/>
+  <g class="panel"><rect x="40" y="40" width="320" height="340" rx="14"/><rect x="440" y="40" width="320" height="340" rx="14"/><rect x="840" y="40" width="320" height="340" rx="14"/></g>
+  <g fill="none" stroke="#F4C24A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path class="flow" d="M370 150 H410"/><path d="M414 140 L426 150 L414 160"/>
+    <path class="flow" d="M770 150 H810"/><path d="M814 140 L826 150 L814 160"/>
+  </g>
+  <g id="full-disk">
+    <rect x="110" y="96" width="180" height="116" rx="14" fill="#3A5357"/>
+    <rect x="128" y="116" width="144" height="20" rx="8" fill="#12272A"/><rect x="128" y="116" width="138" height="20" rx="8" fill="#E5605E"/>
+    <circle cx="262" cy="188" r="7" class="accent"/>
+    <rect x="128" y="182" width="70" height="11" rx="5" fill="#5D777B"/>
+  </g>
+  <g id="sorted-folders">
+    <rect class="accent" x="490" y="86" width="220" height="28" rx="6"/>
+    <rect class="accent" x="490" y="124" width="140" height="28" rx="6" opacity=".8"/>
+    <rect class="accent" x="490" y="162" width="86" height="28" rx="6" opacity=".62"/>
+    <rect class="accent" x="490" y="200" width="40" height="28" rx="6" opacity=".48"/>
+  </g>
+  <g id="picture">
+    <rect class="second pulse" x="900" y="80" width="116" height="156" rx="5"/>
+    <rect x="1022" y="80" width="78" height="86" rx="5" fill="#2F9E70"/><rect x="1022" y="172" width="46" height="64" rx="5" fill="#4CC492"/>
+    <rect x="1074" y="172" width="26" height="30" rx="4" fill="#8FE3BD"/><rect x="1074" y="208" width="26" height="28" rx="4" fill="#1C7A55"/>
+  </g>
+  <text class="title" x="200" y="300">The disk is full</text><text class="small" x="200" y="338">but nobody says why</text>
+  <text class="title" x="600" y="300">Everything added up</text><text class="small" x="600" y="338">biggest folder on top</text>
+  <text class="title" x="1000" y="300">There it is</text><text class="small" x="1000" y="338">big file, big block</text>
+</svg>

@@ -572,3 +572,55 @@ fn frame_times() {
         }
     }
 }
+
+/// Makes the pictures for the README from the made-up drive:
+/// `DISKCANOPY_SHOTS=folder cargo test --test ui -- --ignored readme_pictures`
+#[test]
+#[ignore = "makes pictures"]
+fn readme_pictures() {
+    let mut ui = demo();
+    ui.resize(1320, 840, 1.5);
+    ui.app.system_dark = true;
+    for (view, name) in [(View::Map, "dark"), (View::Chart, "chart"), (View::Types, "types"), (View::History, "history")] {
+        ui.app.set_view(view);
+        ui.settle();
+        ui.shot(&format!("screenshot-{name}"));
+    }
+    ui.app.system_dark = false;
+    ui.app.apply_theme();
+    ui.app.set_view(View::Map);
+    ui.settle();
+    ui.shot("screenshot-light");
+
+    // The scenes of the short film, one picture each.
+    let mut ui = demo();
+    ui.resize(1100, 700, 1.0);
+    ui.shot("film-1");
+    let a = ui.app.map.area;
+    ui.app.mouse_move(&ui.g, a.x + 40.0, a.y + 70.0);
+    ui.settle();
+    ui.shot("film-2");
+    ui.app.mouse_leave();
+    ui.click(Id::TreeRow(1));
+    ui.key(Key::Right);
+    ui.app.mouse_leave();
+    ui.settle();
+    ui.shot("film-3");
+    ui.key(Key::Home);
+    ui.app.set_view(View::Chart);
+    ui.app.mouse_leave();
+    ui.settle();
+    ui.shot("film-4");
+    ui.app.set_view(View::Top);
+    ui.settle();
+    ui.shot("film-5");
+    ui.key_with(MOD, Key::Char('f'));
+    for (i, part) in ["size:", ">1gb ", "older:1y"].into_iter().enumerate() {
+        ui.type_text(part);
+        ui.shot(&format!("film-{}", 6 + i));
+    }
+    ui.key(Key::Esc);
+    ui.app.set_view(View::History);
+    ui.settle();
+    ui.shot("film-9");
+}

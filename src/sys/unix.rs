@@ -36,7 +36,18 @@ pub fn path_bytes(path: &OsStr) -> Vec<u8> {
 pub fn full_path(path: &OsStr) -> Option<Vec<u8>> {
     let mut full = std::path::absolute(Path::new(path)).ok()?;
     if full.components().any(|c| c == Component::ParentDir) {
-        full = full.canonicalize().unwrap_or(full);
+        // A folder that isn't there can't be looked up, so ".." is worked out from the text.
+        full = full.canonicalize().unwrap_or_else(|_| {
+            let mut plain = PathBuf::new();
+            for part in full.components() {
+                if part == Component::ParentDir {
+                    plain.pop();
+                } else {
+                    plain.push(part);
+                }
+            }
+            plain
+        });
     }
     let mut p = OsString::from(full).into_vec();
     while p.len() > 1 && p.last() == Some(&SEP) {
